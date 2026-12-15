@@ -1,43 +1,47 @@
-"""Leftover Coronation, a tiny holiday for tonight.
+"""Toothbrush Karaoke Night, tonight's tiny holiday.
 
-A small deterministic program: it stores the single entry line for the
-tiny-holiday bounty and writes it, unchanged, to the output file the
-grader reads. Set ENTRY_OUTPUT to redirect it in local tests.
+The whole entry is one line: a name, then a celebration anyone can do
+before bed with things already in the bathroom. This program keeps that
+line in one place, sanity-checks it against the bounty gate, and writes
+it to the file the grader reads. Point ENTRY_OUTPUT somewhere else to
+test locally without touching /output.
 """
 
 import os
 
-ENTRY = (
-    "Leftover Coronation: serve last night's leftovers on your best "
-    "plate, light one candle, and toast the cook: yesterday's you."
+HOLIDAY = (
+    "Toothbrush Karaoke Night: sing one chorus into your toothbrush, "
+    "bow to the mirror, and let the dripping sink be your crowd."
 )
 
-LIMIT = 140  # the bounty gate allows at most 140 characters
+MAX_CHARS = 140
 
 
-def validate(text):
-    """Refuse anything outside the sealed one-line gate."""
-    if not 1 <= len(text) <= LIMIT:
-        raise ValueError(len(text))
-    if "\n" in text or text != text.strip():
-        raise ValueError("not one clean line")
-    if not text.startswith("Leftover Coronation:"):
-        raise ValueError("holiday name missing")
-    if "best plate" not in text or "one candle" not in text:
-        raise ValueError("celebration ritual missing")
-    if not text.endswith("toast the cook: yesterday's you."):
-        raise ValueError("toast to yesterday's cook missing")
+def check(line):
+    """Fail loudly if the line ever drifts outside the gate."""
+    if not 1 <= len(line) <= MAX_CHARS:
+        raise ValueError(f"entry is {len(line)} characters, gate is 1-{MAX_CHARS}")
+    if line != line.strip() or "\n" in line:
+        raise ValueError("entry must be one clean line with no padding")
+    name, sep, ritual = line.partition(": ")
+    if not sep or not name or not ritual:
+        raise ValueError("entry needs a holiday name, then how to celebrate it")
+    for beat in ("toothbrush", "bow to the mirror", "dripping sink"):
+        if beat not in ritual:
+            raise ValueError(f"celebration lost its beat: {beat}")
+    if not ritual.endswith("be your crowd."):
+        raise ValueError("the sink must get the last word, as the crowd")
 
 
-def emit():
-    validate(ENTRY)
-    target = os.environ.get("ENTRY_OUTPUT", "/output/entry.txt")
-    folder = os.path.dirname(target)
-    if folder:
-        os.makedirs(folder, exist_ok=True)
-    with open(target, "w", encoding="utf-8") as handle:
-        handle.write(ENTRY)
+def main():
+    check(HOLIDAY)
+    destination = os.environ.get("ENTRY_OUTPUT", "/output/entry.txt")
+    parent = os.path.dirname(destination)
+    if parent:
+        os.makedirs(parent, exist_ok=True)
+    with open(destination, "w", encoding="utf-8") as sink:
+        sink.write(HOLIDAY)
 
 
 if __name__ == "__main__":
-    emit()
+    main()
